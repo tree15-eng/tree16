@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<!-- saved from url=(0041)http://localhost:5000/translate-tool.html -->
+<html lang="zh-CN"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OCR Translate - 图片OCR识别翻译工作台</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: #f8fafc; min-height: 100vh; color: #1f2937; }
+    .header { background: linear-gradient(135deg, #059669 0%, #047857 100%); color: white; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(5, 150, 105, 0.15); }
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .header-logo { width: 36px; height: 36px; background: white; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; color: #059669; }
+    .header-title { font-size: 18px; font-weight: 600; }
+    .header-subtitle { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+    .header-right { font-size: 13px; opacity: 0.9; }
+    .status-badge { background: rgba(255,255,255,0.2); padding: 4px 12px; border-radius: 12px; font-size: 12px; }
+    
+    .steps-container { display: flex; background: white; border-bottom: 1px solid #e5e7eb; padding: 0 24px; overflow-x: auto; }
+    .step-item { display: flex; align-items: center; gap: 10px; padding: 16px 20px; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s; flex-shrink: 0; }
+    .step-item:hover { background: #f9fafb; }
+    .step-item.active { border-bottom-color: #059669; background: #f0fdf4; }
+    .step-number { width: 28px; height: 28px; border-radius: 50%; background: #e5e7eb; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; color: #6b7280; transition: all 0.2s; }
+    .step-item.active .step-number { background: #059669; color: white; }
+    .step-content { display: flex; flex-direction: column; }
+    .step-title { font-size: 14px; font-weight: 600; color: #374151; }
+    .step-item.active .step-title { color: #059669; }
+    .step-desc { font-size: 11px; color: #9ca3af; }
+    
+    .main-content { padding: 24px; max-width: 1400px; margin: 0 auto; }
+    .panel { background: white; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); padding: 20px; margin-bottom: 20px; }
+    .panel-title { font-size: 16px; font-weight: 600; color: #1f2937; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+    .panel-title::before { content: ''; width: 4px; height: 16px; background: #059669; border-radius: 2px; }
+    
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    
+    .form-group { margin-bottom: 16px; }
+    .form-label { font-size: 13px; font-weight: 500; color: #374151; margin-bottom: 6px; display: block; }
+    .form-input { width: 100%; padding: 10px 14px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; transition: border-color 0.2s; }
+    .form-input:focus { outline: none; border-color: #059669; box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.1); }
+    .form-input:disabled { background: #f3f4f6; color: #9ca3af; }
+    
+    .btn { padding: 10px 20px; border: none; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+    .btn-primary { background: #059669; color: white; }
+    .btn-primary:hover { background: #047857; }
+    .btn-primary:disabled { background: #9ca3af; cursor: not-allowed; }
+    .btn-secondary { background: #f3f4f6; color: #374151; }
+    .btn-secondary:hover { background: #e5e7eb; }
+    .btn-outline { background: transparent; border: 1px solid #d1d5db; color: #374151; }
+    .btn-outline:hover { background: #f3f4f6; }
+    
+    .api-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .api-tab { padding: 8px 16px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; cursor: pointer; transition: all 0.2s; background: white; }
+    .api-tab.active { background: #059669; color: white; border-color: #059669; }
+    
+    .config-status { font-size: 12px; padding: 4px 8px; border-radius: 4px; margin-left: 8px; }
+    .status-configured { background: #dcfce7; color: #059669; }
+    .status-not-configured { background: #fee2e2; color: #dc2626; }
+    
+    .upload-area { border: 2px dashed #d1d5db; border-radius: 12px; padding: 40px 20px; text-align: center; cursor: pointer; transition: all 0.2s; background: #fafafa; }
+    .upload-area:hover { border-color: #059669; background: #f0fdf4; }
+    .upload-area.dragover { border-color: #059669; background: #f0fdf4; }
+    .upload-icon { font-size: 48px; color: #9ca3af; margin-bottom: 12px; }
+    .upload-text { font-size: 14px; color: #374151; margin-bottom: 4px; }
+    .upload-hint { font-size: 12px; color: #9ca3af; }
+    
+    .text-area { width: 100%; height: 200px; padding: 14px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; font-family: inherit; resize: vertical; transition: border-color 0.2s; }
+    .text-area:focus { outline: none; border-color: #059669; box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.1); }
+    
+    .comparison-table { width: 100%; border-collapse: collapse; }
+    .comparison-table th, .comparison-table td { border: 1px solid #e5e7eb; padding: 12px; text-align: left; font-size: 14px; }
+    .comparison-table th { background: #f9fafb; font-weight: 600; color: #374151; }
+    .comparison-table tr:nth-child(even) { background: #f9fafb; }
+    
+    .subtitle-container { background: #f0fdf4; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+    .subtitle-source { font-size: 14px; color: #374151; margin-bottom: 8px; }
+    .subtitle-target { font-size: 16px; font-weight: 600; color: #059669; }
+    
+    .memory-item { padding: 12px; border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 8px; cursor: pointer; transition: all 0.2s; }
+    .memory-item:hover { border-color: #059669; background: #f0fdf4; }
+    .memory-source { font-size: 13px; color: #374151; margin-bottom: 4px; }
+    .memory-target { font-size: 14px; font-weight: 500; color: #059669; }
+    .memory-meta { font-size: 11px; color: #9ca3af; margin-top: 4px; }
+    
+    .export-options { display: flex; gap: 12px; flex-wrap: wrap; }
+    .export-option { padding: 16px; border: 1px solid #d1d5db; border-radius: 8px; cursor: pointer; transition: all 0.2s; text-align: center; min-width: 120px; }
+    .export-option:hover { border-color: #059669; background: #f0fdf4; }
+    .export-icon { font-size: 24px; margin-bottom: 8px; }
+    .export-name { font-size: 13px; font-weight: 500; color: #374151; }
+    
+    .loading-spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.6s linear infinite; display: inline-block; margin-right: 8px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    
+    .alert { padding: 12px 16px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; }
+    .alert-success { background: #dcfce7; color: #059669; }
+    .alert-error { background: #fee2e2; color: #dc2626; }
+    .alert-info { background: #dbeafe; color: #1d4ed8; }
+    
+    .progress-bar { height: 4px; background: #e5e7eb; border-radius: 2px; overflow: hidden; margin-bottom: 8px; }
+    .progress-fill { height: 100%; background: #059669; border-radius: 2px; transition: width 0.3s; }
+    
+    .project-list { margin-bottom: 16px; }
+    .project-item { padding: 12px; border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+    .project-item.active { border-color: #059669; background: #f0fdf4; }
+    .project-name { font-size: 14px; font-weight: 500; color: #374151; }
+    .project-status { font-size: 12px; padding: 2px 8px; border-radius: 4px; }
+    .project-status-pending { background: #fef3c7; color: #d97706; }
+    .project-status-translating { background: #dbeafe; color: #1d4ed8; }
+    .project-status-completed { background: #dcfce7; color: #059669; }
+    
+    @media (max-width: 768px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .steps-container { padding: 0 8px; }
+      .step-item { padding: 12px 8px; }
+      .step-content { display: none; }
+      .step-number { width: 24px; height: 24px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="header-left">
+      <div class="header-logo">OT</div>
+      <div>
+        <div class="header-title">OCR Translate</div>
+        <div class="header-subtitle">图片OCR识别翻译工作台</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="status-badge" id="statusBadge">等待上传</span>
+    </div>
+  </div>
+
+  <div class="steps-container">
+    <button class="step-item active" data-step="api"><span class="step-number">⚙</span><div class="step-content"><div class="step-title">API 设置</div><div class="step-desc">密钥与模型</div></div></button>
+    <button class="step-item" data-step="upload"><span class="step-number">1</span><div class="step-content"><div class="step-title">导入识别</div><div class="step-desc">文件与OCR</div></div></button>
+    <button class="step-item" data-step="segment"><span class="step-number">2</span><div class="step-content"><div class="step-title">校对分段</div><div class="step-desc">句段编辑</div></div></button>
+    <button class="step-item" data-step="translate"><span class="step-number">3</span><div class="step-content"><div class="step-title">执行翻译</div><div class="step-desc">多引擎</div></div></button>
+    <button class="step-item" data-step="memory"><span class="step-number">4</span><div class="step-content"><div class="step-title">记忆库</div><div class="step-desc">沉淀复用</div></div></button>
+    <button class="step-item" data-step="export"><span class="step-number">5</span><div class="step-content"><div class="step-title">导出</div><div class="step-desc">交付文档</div></div></button>
+  </div>
+
+  <div class="main-content">
+    <div id="api-panel" class="step-panel">
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-title">OCR API</div>
+          <div class="form-group">
+            <div class="form-label">PaddleOCR 本地 <span class="config-status status-configured">已配置</span></div>
+          </div>
+          <div class="form-group">
+            <div class="form-label">Paddle API Key</div>
+            <input type="text" class="form-input" value="已配置，留空不修改" disabled="">
+          </div>
+          <div class="form-group">
+            <div class="form-label">百度 API Key</div>
+            <input type="text" class="form-input" value="已配置，留空不修改" disabled="">
+          </div>
+          <div class="form-group">
+            <div class="form-label">百度 Secret Key</div>
+            <input type="text" class="form-input" value="已配置，留空不修改" disabled="">
+          </div>
+          <div class="form-group">
+            <div class="form-label">百度 OCR Endpoint</div>
+            <input type="text" class="form-input" value="https://aip.baidubce.com/rest/2.0/ocr/v1/general">
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">翻译 API <span class="config-status status-not-configured" id="translateStatus">未配置</span></div>
+          <div class="api-tabs">
+            <button class="api-tab active" data-provider="openai">OpenAI</button>
+            <button class="api-tab" data-provider="deepseek">DeepSeek</button>
+            <button class="api-tab" data-provider="kimi">Kimi</button>
+            <button class="api-tab" data-provider="doubao">豆包/火山方舟</button>
+            <button class="api-tab" data-provider="google">Google翻译 (免费)</button>
+            <button class="api-tab" data-provider="local">本地翻译 (演示)</button>
+          </div>
+          <div class="form-group">
+            <div class="form-label">API Key</div>
+            <input type="text" class="form-input" id="apiKey" placeholder="填写 API Key">
+          </div>
+          <div class="form-group">
+            <div class="form-label">Base URL</div>
+            <input type="text" class="form-input" id="baseUrl" value="https://api.openai.com/v1">
+          </div>
+          <div class="form-group">
+            <div class="form-label">模型</div>
+            <input type="text" class="form-input" id="model" value="gpt-4o-mini">
+          </div>
+          <button class="btn btn-primary" id="saveApiBtn">保存 API 设置</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="upload-panel" class="step-panel" style="display: none;">
+      <div class="panel">
+        <div class="panel-title">文件上传</div>
+        <div class="upload-area" id="uploadArea">
+          <div class="upload-icon">📁</div>
+          <div class="upload-text">点击或拖拽文件到此处</div>
+          <div class="upload-hint">支持 PPTX、PDF、DOCX、图片格式，单文件最大 50MB</div>
+        </div>
+        <input type="file" id="fileInput" style="display: none;" accept=".pptx,.pdf,.docx,.jpg,.jpeg,.png,.gif">
+      </div>
+      
+      <div class="panel">
+        <div class="panel-title">识别结果</div>
+        <textarea class="text-area" id="sourceText" placeholder="识别出的文本将显示在这里..."></textarea>
+        <div style="margin-top: 8px; display: flex; justify-content: space-between; align-items: center;">
+          <span id="detectedLang" style="font-size: 13px; color: #059669;"></span>
+          <button class="btn btn-secondary" id="clearTextBtn">清空文本</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="segment-panel" class="step-panel" style="display: none;">
+      <div class="panel">
+        <div class="panel-title">句段分段</div>
+        <div id="segmentList" style="max-height: 400px; overflow-y: auto;">
+          <div style="text-align: center; padding: 40px; color: #9ca3af;">暂无分段内容，请先上传文件</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="translate-panel" class="step-panel" style="display: none;">
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-title">源文本</div>
+          <textarea class="text-area" id="translateSource" placeholder="待翻译的文本..."></textarea>
+        </div>
+        <div class="panel">
+          <div class="panel-title">译文</div>
+          <textarea class="text-area" id="translateTarget" placeholder="翻译结果将显示在这里..." readonly=""></textarea>
+        </div>
+      </div>
+      
+      <div class="panel">
+        <div class="panel-title">翻译设置</div>
+        <div class="grid-3">
+          <div class="form-group">
+            <div class="form-label">源语言</div>
+            <select class="form-input" id="sourceLang">
+              <option value="auto">自动检测</option>
+              <option value="zh">中文</option>
+              <option value="en">英文</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <div class="form-label">目标语言</div>
+            <select class="form-input" id="targetLang">
+              <option value="zh">中文</option>
+              <option value="en">英文</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <div class="form-label">翻译引擎</div>
+            <select class="form-input" id="translateProvider">
+              <option value="openai">OpenAI</option>
+              <option value="deepseek">DeepSeek</option>
+              <option value="kimi">Kimi</option>
+              <option value="doubao">豆包/火山方舟</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="translateBtn" style="margin-top: 16px;">🌿 开始翻译</button>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">实时字幕</div>
+        <div class="subtitle-container" id="subtitleContainer">
+          <div class="subtitle-source" id="subtitleSource">源文本将显示在这里...</div>
+          <div class="subtitle-target" id="subtitleTarget">译文将显示在这里...</div>
+        </div>
+        <div id="subtitleProgress" style="font-size: 13px; color: #9ca3af;"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">对照表格</div>
+        <table class="comparison-table" id="comparisonTable">
+          <thead>
+            <tr><th>原文</th><th>译文</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="memory-panel" class="step-panel" style="display: none;">
+      <div class="panel">
+        <div class="panel-title">翻译记忆库</div>
+        <div style="display: flex; gap: 12px; margin-bottom: 16px;">
+          <input type="text" class="form-input" id="memorySearch" placeholder="搜索翻译历史..." style="flex: 1;">
+          <button class="btn btn-secondary" id="clearMemoryBtn">清空记忆库</button>
+        </div>
+        <div id="memoryList">
+        <div class="memory-item" onclick="loadFromMemory(&#39;人工智能&#39;, &#39;人工智能&#39;)">
+          <div class="memory-source">人工智能</div>
+          <div class="memory-target">人工智能</div>
+          <div class="memory-meta">zh → en | 4/7/2026 下午3:11:45</div>
+        </div>
+      
+        <div class="memory-item" onclick="loadFromMemory(&#39;人工智能&#39;, &#39;人工智能&#39;)">
+          <div class="memory-source">人工智能</div>
+          <div class="memory-target">人工智能</div>
+          <div class="memory-meta">zh → en | 4/7/2026 下午3:11:17</div>
+        </div>
+      </div>
+      </div>
+    </div>
+
+    <div id="export-panel" class="step-panel" style="display: none;">
+      <div class="panel">
+        <div class="panel-title">导出格式</div>
+        <div class="export-options">
+          <div class="export-option" data-format="txt">
+            <div class="export-icon">📄</div>
+            <div class="export-name">TXT</div>
+          </div>
+          <div class="export-option" data-format="doc">
+            <div class="export-icon">📝</div>
+            <div class="export-name">DOC</div>
+          </div>
+          <div class="export-option" data-format="json">
+            <div class="export-icon">📊</div>
+            <div class="export-name">JSON</div>
+          </div>
+          <div class="export-option" data-format="csv">
+            <div class="export-icon">📈</div>
+            <div class="export-name">CSV</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="panel">
+        <div class="panel-title">项目管理</div>
+        <button class="btn btn-primary" id="newProjectBtn" style="margin-bottom: 16px;">+ 新建项目</button>
+        <div class="project-list" id="projectList"><div style="text-align: center; padding: 20px; color: #9ca3af;">暂无项目</div></div>
+      </div>
+    </div>
+
+    <div id="alertContainer"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEYS = {
+      API_CONFIG: 'ocr_translate_api_config',
+      HISTORY: 'ocr_translate_history',
+      PROJECTS: 'ocr_translate_projects'
+    };
+
+    let currentStep = 'api';
+    let currentProvider = 'openai';
+
+    const providerConfigs = {
+      openai: { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+      deepseek: { baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+      kimi: { baseUrl: 'https://api.moonshot.cn/v1', model: 'moonshot-v1-8k' },
+      doubao: { baseUrl: 'https://ark.cn-beijing.volces.com/api/v3', model: 'doubao-pro' },
+      google: { baseUrl: 'https://translate.googleapis.com', model: '' },
+      local: { baseUrl: '', model: '' }
+    };
+
+    function showTab(step) {
+      document.querySelectorAll('.step-item').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.step-panel').forEach(el => el.style.display = 'none');
+      document.querySelector(`[data-step="${step}"]`).classList.add('active');
+      document.getElementById(`${step}-panel`).style.display = 'block';
+      currentStep = step;
+    }
+
+    function showError(msg) {
+      const alert = document.createElement('div');
+      alert.className = 'alert alert-error';
+      alert.textContent = msg;
+      document.getElementById('alertContainer').innerHTML = '';
+      document.getElementById('alertContainer').appendChild(alert);
+      setTimeout(() => alert.remove(), 5000);
+    }
+
+    function showSuccess(msg) {
+      const alert = document.createElement('div');
+      alert.className = 'alert alert-success';
+      alert.textContent = msg;
+      document.getElementById('alertContainer').innerHTML = '';
+      document.getElementById('alertContainer').appendChild(alert);
+      setTimeout(() => alert.remove(), 3000);
+    }
+
+    function updateStatus(status) {
+      document.getElementById('statusBadge').textContent = status;
+    }
+
+    function detectLanguage(text) {
+      const chineseRegex = /[\u4e00-\u9fff]/;
+      const englishWordRatio = text.match(/[a-zA-Z]/g)?.length / text.length || 0;
+      if (chineseRegex.test(text)) {
+        return englishWordRatio > 0.3 ? 'mixed' : 'zh';
+      }
+      return 'en';
+    }
+
+    function saveToHistory(source, target, srcLang, tgtLang) {
+      const history = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY) || '[]');
+      history.unshift({
+        id: Date.now(),
+        source,
+        target,
+        sourceLang: srcLang,
+        targetLang: tgtLang,
+        timestamp: Date.now()
+      });
+      localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(history.slice(0, 100)));
+      renderMemory();
+    }
+
+    function renderMemory() {
+      const history = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY) || '[]');
+      const search = document.getElementById('memorySearch').value.toLowerCase();
+      const filtered = history.filter(item => 
+        item.source.toLowerCase().includes(search) || item.target.toLowerCase().includes(search)
+      );
+      
+      const list = document.getElementById('memoryList');
+      if (filtered.length === 0) {
+        list.innerHTML = '<div style="text-align: center; padding: 40px; color: #9ca3af;">暂无翻译历史</div>';
+        return;
+      }
+
+      list.innerHTML = filtered.map(item => `
+        <div class="memory-item" onclick="loadFromMemory('${item.source}', '${item.target}')">
+          <div class="memory-source">${item.source.substring(0, 100)}${item.source.length > 100 ? '...' : ''}</div>
+          <div class="memory-target">${item.target.substring(0, 100)}${item.target.length > 100 ? '...' : ''}</div>
+          <div class="memory-meta">${item.sourceLang} → ${item.targetLang} | ${new Date(item.timestamp).toLocaleString()}</div>
+        </div>
+      `).join('');
+    }
+
+    window.loadFromMemory = function(source, target) {
+      document.getElementById('translateSource').value = source;
+      document.getElementById('translateTarget').value = target;
+      showTab('translate');
+    };
+
+    function renderComparison(source, target) {
+      const tbody = document.querySelector('#comparisonTable tbody');
+      const sourceLines = source.split('\n').filter(l => l.trim());
+      const targetLines = target.split('\n').filter(l => l.trim());
+      
+      let html = '';
+      const maxLen = Math.max(sourceLines.length, targetLines.length);
+      for (let i = 0; i < maxLen; i++) {
+        html += `<tr><td>${sourceLines[i] || ''}</td><td>${targetLines[i] || ''}</td></tr>`;
+      }
+      tbody.innerHTML = html;
+    }
+
+    function renderSubtitle(source, target) {
+      document.getElementById('subtitleSource').textContent = source;
+      document.getElementById('subtitleTarget').textContent = target;
+    }
+
+    function splitText(text) {
+      const sentences = text.split(/[.!?。！？\n]+/).filter(s => s.trim());
+      const list = document.getElementById('segmentList');
+      list.innerHTML = sentences.map((sentence, index) => `
+        <div style="padding: 12px; border-bottom: 1px solid #e5e7eb; display: flex; gap: 12px;">
+          <span style="width: 24px; height: 24px; border-radius: 50%; background: #059669; color: white; display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0;">${index + 1}</span>
+          <input type="text" class="form-input" value="${sentence}" style="flex: 1;">
+        </div>
+      `).join('');
+    }
+
+    document.querySelectorAll('.step-item').forEach(btn => {
+      btn.addEventListener('click', () => showTab(btn.dataset.step));
+    });
+
+    document.querySelectorAll('.api-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.api-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        currentProvider = tab.dataset.provider;
+        
+        if (currentProvider === 'google' || currentProvider === 'local') {
+          document.getElementById('apiKey').style.display = 'none';
+          document.getElementById('baseUrl').style.display = 'none';
+          document.getElementById('model').style.display = 'none';
+        } else {
+          document.getElementById('apiKey').style.display = 'block';
+          document.getElementById('baseUrl').style.display = 'block';
+          document.getElementById('model').style.display = 'block';
+          document.getElementById('baseUrl').value = providerConfigs[currentProvider].baseUrl;
+          document.getElementById('model').value = providerConfigs[currentProvider].model;
+        }
+      });
+    });
+
+    document.getElementById('saveApiBtn').addEventListener('click', () => {
+      const config = {
+        provider: currentProvider,
+        apiKey: (currentProvider === 'google' || currentProvider === 'local') ? '' : document.getElementById('apiKey').value,
+      baseUrl: (currentProvider === 'google' || currentProvider === 'local') ? '' : document.getElementById('baseUrl').value,
+      model: (currentProvider === 'google' || currentProvider === 'local') ? '' : document.getElementById('model').value
+      };
+      localStorage.setItem(STORAGE_KEYS.API_CONFIG, JSON.stringify(config));
+      document.getElementById('translateStatus').className = 'config-status status-configured';
+      document.getElementById('translateStatus').textContent = '已配置';
+      showSuccess('API 设置保存成功 ✓');
+    });
+
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('fileInput');
+    
+    uploadArea.addEventListener('click', () => fileInput.click());
+    uploadArea.addEventListener('dragover', (e) => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+    uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+    uploadArea.addEventListener('drop', (e) => { e.preventDefault(); uploadArea.classList.remove('dragover'); fileInput.files = e.dataTransfer.files; handleFile(fileInput.files[0]); });
+
+    fileInput.addEventListener('change', (e) => handleFile(e.target.files[0]));
+
+    async function handleFile(file) {
+      if (!file) return;
+      
+      updateStatus('识别中...');
+      const reader = new FileReader();
+      
+      reader.onload = async (event) => {
+        try {
+          const response = await fetch('/api/upload', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              fileName: file.name,
+              fileData: event.target.result
+            })
+          });
+          
+          const data = await response.json();
+          if (data.success) {
+            document.getElementById('sourceText').value = data.text;
+            document.getElementById('detectedLang').textContent = `检测到语种：${data.detectedLang === 'zh' ? '中文' : '英文'}`;
+            document.getElementById('translateSource').value = data.text;
+            document.getElementById('sourceLang').value = data.detectedLang;
+            document.getElementById('targetLang').value = data.detectedLang === 'zh' ? 'en' : 'zh';
+            splitText(data.text);
+            updateStatus('识别完成');
+            showSuccess('文件识别成功 ✓');
+          } else {
+            throw new Error(data.error || '识别失败');
+          }
+        } catch (err) {
+          showError(err.message);
+          updateStatus('识别失败');
+        }
+      };
+      
+      reader.readAsDataURL(file);
+    }
+
+    document.getElementById('clearTextBtn').addEventListener('click', () => {
+      document.getElementById('sourceText').value = '';
+      document.getElementById('translateSource').value = '';
+      document.getElementById('detectedLang').textContent = '';
+    });
+
+    document.getElementById('translateBtn').addEventListener('click', async () => {
+      const text = document.getElementById('translateSource').value.trim();
+      if (!text) { showError('请输入需要翻译的文本'); return; }
+      
+      const config = localStorage.getItem(STORAGE_KEYS.API_CONFIG);
+      if (!config) { showError('请先配置翻译 API'); showTab('api'); return; }
+      
+      const { provider, apiKey, baseUrl, model } = JSON.parse(config);
+      
+      if (provider !== 'google' && provider !== 'baidu' && provider !== 'local' && !apiKey) { showError('请输入 API Key'); showTab('api'); return; }
+      
+      let srcLang = document.getElementById('sourceLang').value;
+      if (srcLang === 'auto') { srcLang = detectLanguage(text); document.getElementById('sourceLang').value = srcLang; }
+      const tgtLang = document.getElementById('targetLang').value;
+      
+      if (srcLang === tgtLang) { showError('源语言和目标语言不能相同'); return; }
+      
+      const btn = document.getElementById('translateBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<div class="loading-spinner"></div><span>翻译中...</span>';
+      document.getElementById('subtitleProgress').textContent = '翻译中...';
+      
+      try {
+        const res = await fetch('/api/translate', { 
+          method: 'POST', 
+          headers: { 'Content-Type': 'application/json' }, 
+          body: JSON.stringify({ 
+            text, sourceLang: srcLang, targetLang: tgtLang, 
+            provider, apiKey, baseUrl, model 
+          }) 
+        });
+        const data = await res.json();
+        
+        if (!res.ok) throw new Error(data.error || '翻译失败');
+        
+        if (data.success) {
+          document.getElementById('translateTarget').value = data.translatedText;
+          saveToHistory(text, data.translatedText, srcLang, tgtLang);
+          renderComparison(text, data.translatedText);
+          renderSubtitle(text, data.translatedText);
+          showSuccess('翻译完成 ✓');
+          updateStatus('已翻译');
+          document.getElementById('subtitleProgress').textContent = '翻译完成';
+        } else throw new Error(data.error || '翻译失败');
+      } catch (err) {
+        let msg = err.message;
+        if (msg.includes('Failed to fetch')) msg = '网络错误，请检查网络连接';
+        else if (msg.includes('429')) msg = '请求过于频繁，请稍后再试';
+        else if (msg.includes('401')) msg = 'API Key 无效，请检查配置';
+        else if (msg.includes('402')) msg = 'API 配额不足或需要付费，请更换其他翻译服务';
+        showError(msg);
+        document.getElementById('subtitleProgress').textContent = '翻译失败';
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '🌿 开始翻译';
+      }
+    });
+
+    document.getElementById('memorySearch').addEventListener('input', renderMemory);
+    document.getElementById('clearMemoryBtn').addEventListener('click', () => {
+      if (confirm('确定要清空记忆库吗？')) {
+        localStorage.removeItem(STORAGE_KEYS.HISTORY);
+        renderMemory();
+        showSuccess('记忆库已清空');
+      }
+    });
+
+    document.querySelectorAll('.export-option').forEach(opt => {
+      opt.addEventListener('click', () => {
+        const format = opt.dataset.format;
+        const source = document.getElementById('translateSource').value;
+        const target = document.getElementById('translateTarget').value;
+        
+        let content = '';
+        let filename = '';
+        let mimeType = '';
+        
+        switch(format) {
+          case 'txt':
+            content = `=== 原文 ===\n${source}\n\n=== 译文 ===\n${target}`;
+            filename = 'translation.txt';
+            mimeType = 'text/plain';
+            break;
+          case 'json':
+            content = JSON.stringify({ source, target, timestamp: Date.now() }, null, 2);
+            filename = 'translation.json';
+            mimeType = 'application/json';
+            break;
+          case 'csv':
+            content = '原文,译文\n' + source.split('\n').map((s, i) => `"${s}","${target.split('\n')[i] || ''}"`).join('\n');
+            filename = 'translation.csv';
+            mimeType = 'text/csv';
+            break;
+          case 'doc':
+            content = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>翻译结果</title></head><body><h2>原文</h2><p>${source.replace(/\n/g, '<br>')}</p><h2>译文</h2><p>${target.replace(/\n/g, '<br>')}</p></body></html>`;
+            filename = 'translation.doc';
+            mimeType = 'application/msword';
+            break;
+        }
+        
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+        showSuccess(`已导出为 ${filename}`);
+      });
+    });
+
+    document.getElementById('newProjectBtn').addEventListener('click', () => {
+      const name = prompt('请输入项目名称：');
+      if (!name) return;
+      
+      const projects = JSON.parse(localStorage.getItem(STORAGE_KEYS.PROJECTS) || '[]');
+      projects.push({
+        id: Date.now(),
+        name,
+        status: 'pending',
+        createdAt: Date.now()
+      });
+      localStorage.setItem(STORAGE_KEYS.PROJECTS, JSON.stringify(projects));
+      renderProjects();
+      showSuccess(`项目 "${name}" 创建成功`);
+    });
+
+    function renderProjects() {
+      const projects = JSON.parse(localStorage.getItem(STORAGE_KEYS.PROJECTS) || '[]');
+      const list = document.getElementById('projectList');
+      
+      if (projects.length === 0) {
+        list.innerHTML = '<div style="text-align: center; padding: 20px; color: #9ca3af;">暂无项目</div>';
+        return;
+      }
+      
+      const statusMap = {
+        pending: { label: '等待上传', class: 'project-status-pending' },
+        translating: { label: '翻译中', class: 'project-status-translating' },
+        completed: { label: '已完成', class: 'project-status-completed' }
+      };
+      
+      list.innerHTML = projects.map(p => `
+        <div class="project-item">
+          <span class="project-name">${p.name}</span>
+          <span class="project-status ${statusMap[p.status].class}">${statusMap[p.status].label}</span>
+        </div>
+      `).join('');
+    }
+
+    renderMemory();
+    renderProjects();
+  </script>
+
+</body></html>
